@@ -10,14 +10,17 @@ from __future__ import annotations
 import gzip
 from pathlib import Path
 
-from .common import query, run, users_resource
+import dlt
+
+from .common.example_data import example_users_resource
+from .common.settings import DUCKDB_PATH
 
 DATASET = "o7_post_load_raw"
 MASKED_SCHEMA = "o7_post_load_masked"
 
 
-def create_masked_view(p) -> None:
-    with p.sql_client() as client:
+def create_masked_view(pipeline: dlt.Pipeline) -> None:
+    with pipeline.sql_client() as client:
         raw = client.make_qualified_table_name("users")
         client.execute_sql(f"create schema if not exists {MASKED_SCHEMA}")
         client.execute_sql(
@@ -28,6 +31,17 @@ def create_masked_view(p) -> None:
                    (dob__age // 10 * 10)::varchar || '-' || (dob__age // 10 * 10 + 9)::varchar as age_band
             from {raw}"""
         )
+
+
+def run() -> dlt.Pipeline:
+    pipeline = dlt.pipeline(
+        pipeline_name=f"dlt_anon_{DATASET}",
+        destination=dlt.destinations.duckdb(DUCKDB_PATH),
+        dataset_name=DATASET,
+    )
+    pipeline.run(example_users_resource(), write_disposition="replace")
+    create_masked_view(pipeline)
+    return pipeline
 
 
 def files_containing(directory: str, needle: str) -> list[Path]:
@@ -46,13 +60,12 @@ def files_containing(directory: str, needle: str) -> list[Path]:
 
 
 def main() -> None:
-    p = run(DATASET, users_resource())
-    create_masked_view(p)
-    email = query(p, f"select email from {DATASET}.users limit 1")[0]["email"]
-    leaked_files = files_containing(p.working_dir, email)
+    pipeline = run()
+    email = pipeline.dataset()("select email from users limit 1").fetchall()[0][0]
+    leaked_files = files_containing(pipeline.working_dir, email)
     print(f"{DATASET}: masked view {MASKED_SCHEMA}.users created")
     print(f"{DATASET}: raw email {email} is still in {DATASET}.users")
-    print(f"{DATASET}: and in {len(leaked_files)} local file(s) under {p.working_dir}")
+    print(f"{DATASET}: and in {len(leaked_files)} local file(s) under {pipeline.working_dir}")
 
 
 if __name__ == "__main__":

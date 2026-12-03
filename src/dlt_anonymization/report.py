@@ -9,7 +9,7 @@ from pathlib import Path
 import duckdb
 
 from .cli import EXAMPLES
-from .common import DB_PATH
+from .common.settings import DUCKDB_PATH
 
 SAMPLE_ROWS = 5
 OUTPUT = Path("report.html")
@@ -53,7 +53,7 @@ def _table_html(con: duckdb.DuckDBPyConnection, schema: str, name: str) -> tuple
 
 
 def main() -> None:
-    con = duckdb.connect(DB_PATH, read_only=True)
+    con = duckdb.connect(DUCKDB_PATH, read_only=True)
     descriptions = _descriptions()
     sections = []
     for schema, name, kind in _relations(con):
@@ -76,7 +76,7 @@ pre {{ white-space: pre-wrap; background: #f0f4f8; padding: .6rem; border-radius
 table {{ border-collapse: collapse; font-size: .85rem; white-space: nowrap; }}
 th, td {{ border: 1px solid #d9e2ec; padding: .3rem .6rem; text-align: left; }} th {{ background: #f0f4f8; }}
 </style></head><body><h1>dlt anonymization examples</h1>
-<p class="meta">Source: randomuser.me (synthetic users) · Destination: DuckDB ({html.escape(DB_PATH)})</p>
+<p class="meta">Source: randomuser.me (synthetic users) · Destination: DuckDB ({html.escape(DUCKDB_PATH)})</p>
 {"".join(sections)}</body></html>""",
         encoding="utf-8",
     )

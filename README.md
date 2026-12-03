@@ -24,6 +24,21 @@ Every example loads synthetic people from the [Random User Generator API](https:
 | 6 | Free-text regex masking | Misses formats and names | [`regex_masking.py`](src/dlt_anonymization/regex_masking.py) |
 | 7 | Post-load masking | Raw PII stays stored | [`post_load_masking.py`](src/dlt_anonymization/post_load_masking.py) |
 
+## How the code is organized
+
+Each example is one file that imports `dlt` and uses it directly: it builds the pipeline, attaches
+the anonymization logic and calls `pipeline.run(...)` in a `run()` function. Examples never import
+each other. Everything they share lives in [`common/`](src/dlt_anonymization/common), so you
+always know where an import comes from:
+
+| Module | Contents |
+|---|---|
+| [`common/example_data.py`](src/dlt_anonymization/common/example_data.py) | The example source (randomuser.me) and made-up data derived from it: support notes, candidate emails. Every name starts with `example_`. |
+| [`common/keys.py`](src/dlt_anonymization/common/keys.py) | Where the HMAC key comes from (dlt secrets, with a random fallback for the demo) |
+| [`common/generalize.py`](src/dlt_anonymization/common/generalize.py) | Age bands and postcode prefixes |
+| [`common/inspection.py`](src/dlt_anonymization/common/inspection.py) | Turns a dlt query result into dicts |
+| [`common/settings.py`](src/dlt_anonymization/common/settings.py) | The DuckDB file path |
+
 Each example prints what it demonstrates. With the default seed you should see results like
 these (they depend on what the API returns):
 

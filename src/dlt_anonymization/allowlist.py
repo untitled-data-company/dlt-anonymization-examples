@@ -8,7 +8,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from .common import run, table, users_resource
+import dlt
+
+from .common.example_data import example_users_resource
+from .common.inspection import as_dicts
+from .common.settings import DUCKDB_PATH
 
 DATASET = "o1_allowlist"
 
@@ -30,9 +34,21 @@ def keep_allowed(user: dict[str, Any]) -> dict[str, Any]:
     return {name: _get(user, path) for name, path in ALLOWED.items()}
 
 
+def run() -> dlt.Pipeline:
+    pipeline = dlt.pipeline(
+        pipeline_name=f"dlt_anon_{DATASET}",
+        destination=dlt.destinations.duckdb(DUCKDB_PATH),
+        dataset_name=DATASET,
+    )
+    users = example_users_resource().add_map(keep_allowed)
+    pipeline.run(users, write_disposition="replace")
+    return pipeline
+
+
 def main() -> None:
-    p = run(DATASET, users_resource().add_map(keep_allowed))
-    print(f"{DATASET}: loaded columns {list(table(p, limit=1)[0])}")
+    pipeline = run()
+    first = as_dicts(pipeline.dataset().table("users").limit(1))[0]
+    print(f"{DATASET}: loaded columns {list(first)}")
 
 
 if __name__ == "__main__":

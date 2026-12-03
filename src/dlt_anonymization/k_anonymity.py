@@ -2,9 +2,9 @@
 
 A per-record hook can't tell whether a combination of attributes is rare. This
 resource reads the whole source first, generalizes the quasi-identifiers step by
-step until every group has at least k members, suppresses what's left, and yields
-only the survivors plus an audit record. The result is then checked on the loaded
-table.
+step until few enough rows sit in groups smaller than k, suppresses the rest, and
+yields only the survivors plus an audit record. The result is then checked on the
+loaded table.
 """
 
 from __future__ import annotations
@@ -14,14 +14,16 @@ from typing import Any, Callable, Iterable
 
 import dlt
 
-from .common import query, run, users_resource
-from .generalization import age_band, postcode_prefix
+from .common.example_data import example_users_resource
+from .common.generalize import age_band, postcode_prefix
+from .common.inspection import as_dicts
+from .common.settings import DUCKDB_PATH
 
 DATASET = "o2_k_anonymity"
 K = 5
 MAX_SUPPRESSION = 0.05
 RESULTS = 1000
-NATIONALITIES = "de,fr,es,nl"
+NATIONALITIES = "de,fr,es,nl"  # example data: few countries, so groups can reach k
 
 Record = dict[str, Any]
 
@@ -86,21 +88,35 @@ def k_anonymous_users(source_users: Iterable[Record], k: int = K):
     yield dlt.mark.with_table_name(audit, "k_anonymity_audit")
 
 
-def achieved_k(p, columns: list[str]) -> int:
-    cols = ", ".join(columns)
-    return query(
-        p, f"select min(n) as k from (select count(*) as n from {p.dataset_name}.users group by {cols})"
-    )[0]["k"]
+def run() -> dlt.Pipeline:
+    pipeline = dlt.pipeline(
+        pipeline_name=f"dlt_anon_{DATASET}",
+        destination=dlt.destinations.duckdb(DUCKDB_PATH),
+        dataset_name=DATASET,
+    )
+    source_users = example_users_resource(results=RESULTS, nat=NATIONALITIES)
+    pipeline.run(k_anonymous_users(source_users), write_disposition="replace")
+    return pipeline
+
+
+def audit_record(pipeline: dlt.Pipeline) -> Record:
+    return as_dicts(pipeline.dataset().table("k_anonymity_audit"))[0]
+
+
+def achieved_k(pipeline: dlt.Pipeline, columns: list[str]) -> int:
+    group = ", ".join(columns)
+    sql = f"select min(n) from (select count(*) as n from users group by {group})"
+    return pipeline.dataset()(sql).fetchall()[0][0]
 
 
 def main() -> None:
-    p = run(DATASET, k_anonymous_users(users_resource(results=RESULTS, nat=NATIONALITIES)))
-    audit = query(p, f"select * from {DATASET}.k_anonymity_audit")[0]
-    columns = audit["quasi_identifiers"].split(", ")
+    pipeline = run()
+    audit = audit_record(pipeline)
+    smallest = achieved_k(pipeline, audit["quasi_identifiers"].split(", "))
     print(
         f"{DATASET}: kept {audit['rows_out']} of {audit['rows_in']} rows, "
         f"generalizations: {audit['generalizations_applied']}, "
-        f"smallest group in the loaded table: {achieved_k(p, columns)} (target {K})"
+        f"smallest group in the loaded table: {smallest} (target {K})"
     )
 
 

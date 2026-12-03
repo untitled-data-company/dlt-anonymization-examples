@@ -9,19 +9,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from .common import query, run, users_resource
+import dlt
+
+from .common.example_data import example_users_resource
+from .common.generalize import age_band, postcode_prefix
+from .common.settings import DUCKDB_PATH
 
 DATASET = "o3_generalization"
 COLUMNS = ["gender", "age_band", "country", "postcode_prefix", "registered_year"]
-
-
-def age_band(age: int, width: int = 10) -> str:
-    low = age // width * width
-    return f"{low}-{low + width - 1}"
-
-
-def postcode_prefix(postcode: Any, length: int = 2) -> str:
-    return str(postcode)[:length]
 
 
 def generalize_user(user: dict[str, Any]) -> dict[str, Any]:
@@ -34,16 +29,27 @@ def generalize_user(user: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def unique_rows(p, columns: list[str]) -> tuple[int, int]:
+def run() -> dlt.Pipeline:
+    pipeline = dlt.pipeline(
+        pipeline_name=f"dlt_anon_{DATASET}",
+        destination=dlt.destinations.duckdb(DUCKDB_PATH),
+        dataset_name=DATASET,
+    )
+    users = example_users_resource().add_map(generalize_user)
+    pipeline.run(users, write_disposition="replace")
+    return pipeline
+
+
+def unique_rows(pipeline: dlt.Pipeline, columns: list[str]) -> tuple[int, int]:
     """Return (rows whose column combination appears only once, total rows)."""
-    cols = ", ".join(columns)
-    groups = query(p, f"select count(*) as n from {p.dataset_name}.users group by {cols}")
-    return sum(1 for g in groups if g["n"] == 1), sum(g["n"] for g in groups)
+    group = ", ".join(columns)
+    sizes = pipeline.dataset()(f"select count(*) as n from users group by {group}").fetchall()
+    return sum(1 for (n,) in sizes if n == 1), sum(n for (n,) in sizes)
 
 
 def main() -> None:
-    p = run(DATASET, users_resource().add_map(generalize_user))
-    unique, total = unique_rows(p, COLUMNS)
+    pipeline = run()
+    unique, total = unique_rows(pipeline, COLUMNS)
     print(f"{DATASET}: {unique} of {total} rows are still unique on {COLUMNS}")
 
 
