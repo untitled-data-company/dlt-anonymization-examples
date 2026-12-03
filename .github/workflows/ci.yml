@@ -1,0 +1,28 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1"  # weekly, to catch API or dlt changes
+
+jobs:
+  examples:
+    runs-on: ubuntu-latest
+    env:
+      ANONYMIZATION__HMAC_KEY: ci-only-not-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync
+      - run: uv run pytest
+      - run: uv run dlt-anon run all
+      - run: uv run dlt-anon report
+      - run: uv run marimo export html notebook.py -o notebook.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: outputs
+          path: |
+            report.html
+            notebook.html
