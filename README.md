@@ -23,6 +23,7 @@ Every example loads synthetic people from the [Random User Generator API](https:
 | 5 | Plain hashing | Reversible by dictionary attack | [`plain_hash.py`](src/dlt_anonymization/plain_hash.py) |
 | 6 | Free-text regex masking | Misses formats and names | [`regex_masking.py`](src/dlt_anonymization/regex_masking.py) |
 | 7 | Post-load masking | Raw PII stays stored | [`post_load_masking.py`](src/dlt_anonymization/post_load_masking.py) |
+| | CI guardrails: only approved tables and columns, no raw values on disk | Checks to run after a test load | [`guardrails.py`](src/dlt_anonymization/guardrails.py) |
 
 ## How the code is organized
 
@@ -61,7 +62,7 @@ cp .dlt/secrets.toml.example .dlt/secrets.toml   # then set a random hmac_key
 uv run dlt-anon list                             # show the examples
 uv run dlt-anon run all                          # or a single one, e.g. plain_hash
 uv run dlt-anon report                           # writes report.html with every dataset
-uv run pytest                                    # offline tests for the policy functions
+uv run pytest                                    # offline tests for the policies and guardrails
 ```
 
 Without an `hmac_key`, a random key is used for each run and tokens won't be stable across runs.
