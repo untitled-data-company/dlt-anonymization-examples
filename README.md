@@ -6,6 +6,10 @@ from the most to the least secure, plus the three dlt hooks you can attach them 
 Every example loads synthetic people from the [Random User Generator API](https://randomuser.me)
 (no API key, fixed seed) into a local DuckDB file. No real personal data is involved.
 
+These examples accompany the article
+[Anonymizing data with dlt: seven approaches, from safest to riskiest](https://untitleddata.company/blog/anonymizing-data-with-dlt/),
+which explains when to use each one.
+
 Before a pipeline like this goes to production, work through the free
 [checklist](https://untitleddata.company/dlt-anonymization-checklist/): twelve checks that link
 back to these examples, and a sign-off page for your DPO or compliance owner.
