@@ -6,6 +6,10 @@ from the most to the least secure, plus the three dlt hooks you can attach them 
 Every example loads synthetic people from the [Random User Generator API](https://randomuser.me)
 (no API key, fixed seed) into a local DuckDB file. No real personal data is involved.
 
+Before a pipeline like this goes to production, work through the free
+[checklist](https://untitleddata.company/dlt-anonymization-checklist/): twelve checks that link
+back to these examples, and a sign-off page for your DPO or compliance owner.
+
 [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/untitled-data-company/dlt-anonymization-examples/blob/main/notebook.py)
 
 > This is teaching material, not legal advice. Whether an output counts as pseudonymized or
